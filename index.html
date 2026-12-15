@@ -1,0 +1,1000 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f294a">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self';">
+<title>Malavalli Taluk CCE Supervision &amp; Progress Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js" defer></script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f8fafc;
+    --surface-hover: #f1f5f9;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --navy: #0f294a;
+    --navy-light: #1e3a5f;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-border: #fecaca;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+    --blue: #1d4ed8;
+    --blue-bg: #eff6ff;
+    --blue-border: #bfdbfe;
+    --purple: #6d28d9;
+    --purple-bg: #f5f3ff;
+    --purple-border: #ddd6fe;
+    --green: #15803d;
+    --green-bg: #f0fdf4;
+    --green-border: #bbf7d0;
+    --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 6px 16px rgba(15, 41, 74, 0.12);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; max-width: 100%; overflow-x: hidden; scroll-behavior: smooth; }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Kannada", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 12px;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 2.5px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .app-shell { width: 100%; max-width: 1180px; margin: 0 auto; min-width: 0; }
+
+  /* Header */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0 14px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid var(--navy);
+    flex-wrap: wrap;
+  }
+  .hdr-title-wrap { min-width: 0; flex: 1 1 260px; }
+  header h1 {
+    font-size: 1.22rem;
+    color: var(--navy);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .hdr-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .today-pill {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--navy);
+    background: var(--blue-bg);
+    border: 1.5px solid var(--blue-border);
+    padding: 5px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: var(--shadow-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  .net-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--green-border);
+    background: var(--green-bg);
+    color: var(--green);
+    white-space: nowrap;
+  }
+  .net-pill.offline {
+    border-color: var(--red-border);
+    background: var(--red-bg);
+    color: var(--red);
+  }
+  .net-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* Separate Dual Upload Panels (Form 2 Pending & Form 2 Completed) */
+  .upload-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+    width: 100%;
+  }
+  @media (min-width: 768px) {
+    .upload-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  .upload-card {
+    background: var(--surface);
+    border: 1.5px dashed var(--navy-light);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: var(--shadow-xs);
+  }
+  .upload-card.card-comp { border-color: var(--green); }
+  .upload-card:hover { border-color: var(--navy); box-shadow: var(--shadow-sm); }
+  .upload-card.card-comp:hover { border-color: #166534; }
+  .upload-card.dragover {
+    background: var(--blue-bg);
+    border: 2px solid var(--blue);
+    box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.12);
+  }
+  .upload-info { min-width: 0; flex: 1 1 170px; }
+  .upload-info h2 { font-size: 0.88rem; color: var(--navy); font-weight: 800; overflow-wrap: anywhere; }
+  .upload-card.card-comp .upload-info h2 { color: var(--green); }
+  .upload-info p { font-size: 0.74rem; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+  .upload-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .upload-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--navy);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    min-height: 38px;
+    white-space: nowrap;
+    box-shadow: var(--shadow-xs);
+    transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .upload-btn:hover { background: var(--navy-light); box-shadow: var(--shadow-sm); }
+  .upload-btn:active { transform: scale(0.98); }
+  .upload-btn.btn-comp { background: var(--green); }
+  .upload-btn.btn-comp:hover { background: #166534; }
+  .upload-card.syncing { background: var(--amber-bg); border: 1.5px solid var(--amber); }
+  .upload-card.syncing h2, .upload-card.syncing p { color: var(--amber); }
+  .upload-card.syncing .upload-btn { background: var(--amber); }
+  .upload-card.loaded { background: var(--green-bg); border: 1.5px solid var(--green); }
+  .upload-card.loaded h2, .upload-card.loaded p { color: var(--green); }
+  .upload-card.loaded p { font-weight: 700; }
+  .upload-card.loaded .upload-btn { background: var(--green); }
+
+  /* Main Module Switcher — Crisp 2px Border Lining for Each Tab */
+  .module-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 520px) {
+    .module-tabs { gap: 6px; }
+    .mod-tab { padding: 10px 6px; font-size: 0.78rem; }
+  }
+  .pw-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+    width: 100%;
+  }
+  @media (min-width: 768px) {
+    .pw-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .btn-pdf {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: var(--navy);
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 38px;
+    box-shadow: var(--shadow-xs);
+    transition: background-color 0.15s ease, transform 0.12s ease;
+  }
+  .btn-pdf:hover { background: var(--navy-light); }
+  .btn-pdf:active { transform: scale(0.98); }
+  .btn-pdf:disabled { opacity: 0.65; cursor: wait; }
+  .f2-subtabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 520px) {
+    .f2-subtabs { gap: 6px; }
+    .f2-subtab { padding: 8px 6px; font-size: 0.76rem; }
+  }
+  .f2-subtab {
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--navy);
+    font-size: 0.84rem;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .f2-subtab:hover:not(.active) { background: var(--surface-hover); border-color: var(--navy-light); }
+  .f2-subtab.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+    box-shadow: var(--shadow-sm);
+  }
+  .f2-subtab.active[data-f2sub="schedule"] {
+    background: var(--blue);
+    border-color: var(--blue);
+  }
+  .f2-subtab.active[data-f2sub="completed"] {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .f2-subview { display: none; }
+  .f2-subview.active { display: block; }
+  .pw-stat-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  @media (min-width: 768px) {
+    .pw-stat-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .pw-exp-list {
+    font-size: 0.75rem;
+    color: var(--muted);
+    white-space: normal;
+    line-height: 1.4;
+    max-width: 280px;
+  }
+  .mod-tab {
+    padding: 12px 10px;
+    border: 2px solid var(--navy-light);
+    border-radius: var(--radius-md);
+    background: #ffffff;
+    color: var(--navy);
+    font-size: 0.89rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: var(--shadow-xs);
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .mod-tab:hover:not(.active) {
+    background: var(--surface);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+  }
+  .mod-tab.active {
+    background: var(--navy);
+    color: #ffffff;
+    border: 2px solid var(--navy);
+    box-shadow: var(--shadow-md);
+  }
+  .module-view { display: none; animation: fadeIn 0.18s ease; }
+  .module-view.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Selectors */
+  .selector-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+    width: 100%;
+  }
+  @media (max-width: 359px) { .selector-bar { grid-template-columns: minmax(0, 1fr); } }
+  .sel-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .sel-group label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  select, input[type="text"], input[type="search"], input[type="date"] {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 9px 11px;
+    min-height: 42px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: #fff;
+    color: var(--text);
+    box-shadow: var(--shadow-xs);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  select:focus, input:focus {
+    outline: none;
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(15, 41, 74, 0.1);
+  }
+
+  /* Alert & Sub-Tab Pills */
+  .pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; width: 100%; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+    max-width: 100%;
+    box-shadow: var(--shadow-xs);
+    transition: all 0.15s ease;
+  }
+  .pill:hover:not(.active) {
+    border-color: var(--navy-light);
+    background: var(--surface);
+  }
+  .pill .cnt {
+    background: var(--surface-hover);
+    color: var(--navy);
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .pill.active { background: var(--navy); color: #fff; border-color: var(--navy); box-shadow: var(--shadow-sm); }
+  .pill.active .cnt { background: rgba(255,255,255,0.22); color: #fff; }
+  .pill[data-tab="today"].active { background: var(--red); border-color: var(--red); }
+  .pill[data-tab="tomorrow"].active { background: var(--amber); border-color: var(--amber); }
+  .pill[data-tab="next3"].active { background: var(--blue); border-color: var(--blue); }
+  .pill[data-tab="next7"].active { background: #0f766e; border-color: #0f766e; }
+  .pill[data-tab="overdue"].active { background: var(--purple); border-color: var(--purple); }
+  .pill[data-tab="completed"] { border-color: var(--green-border); color: var(--green); }
+  .pill[data-tab="completed"].active { background: var(--green); border-color: var(--green); color: #fff; }
+  .pill[data-stab="today"].active { background: var(--red); border-color: var(--red); }
+  .pill[data-stab="tomorrow"].active { background: var(--amber); border-color: var(--amber); }
+  .pill[data-stab="next3"].active { background: var(--blue); border-color: var(--blue); }
+  .pill[data-stab="next7"].active { background: #0f766e; border-color: #0f766e; }
+  .pill[data-stab="overdue"].active { background: var(--purple); border-color: var(--purple); }
+  .sched-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-light);
+  }
+  @media (max-width: 600px) {
+    .sched-filters { grid-template-columns: minmax(0, 1fr); }
+  }
+  .pill[data-sctab="today"].active { background: var(--green); border-color: var(--green); }
+  .pill[data-sctab="yesterday"].active { background: var(--blue); border-color: var(--blue); }
+  .pill[data-sctab="daybefore"].active { background: var(--purple); border-color: var(--purple); }
+  .pill[data-sctab="all"].active { background: var(--navy); border-color: var(--navy); }
+  .sub-pills-wrap {
+    display: none;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    background: var(--green-bg);
+    border: 1.5px solid var(--green-border);
+    border-radius: var(--radius-md);
+  }
+  .sub-pills-wrap.show { display: flex; }
+  .pill[data-ptab="today"].active { background: var(--green); border-color: var(--green); }
+  .pill[data-ptab="yesterday"].active { background: var(--blue); border-color: var(--blue); }
+  .pill[data-ptab="daybefore"].active { background: var(--purple); border-color: var(--purple); }
+  .pill[data-ptab="f1pend"] { border-color: var(--amber-border); }
+  .pill[data-ptab="f1pend"].active { background: var(--amber); border-color: var(--amber); }
+
+  /* Cards & Tables */
+  .group-card {
+    border: 1.5px solid var(--border-light);
+    border-radius: var(--radius-md);
+    margin-bottom: 16px;
+    overflow: hidden;
+    background: #fff;
+    width: 100%;
+    box-shadow: var(--shadow-sm);
+  }
+  .group-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    background: var(--surface);
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border-light);
+    width: 100%;
+  }
+  .group-hdr-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 160px; }
+  .group-hdr h3 { font-size: 0.96rem; color: var(--navy); font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .group-sub { font-size: 0.76rem; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
+  .si-phone-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    background: var(--green-bg);
+    color: var(--green);
+    border: 1.5px solid var(--green-border);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
+    font-variant-numeric: tabular-nums;
+  }
+  .si-phone-badge:hover { background: #dcfce7; }
+
+  /* Mobile Cards (< 768px) */
+  .mobile-list { display: flex; flex-direction: column; width: 100%; }
+  .exp-item {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+  }
+  .exp-item:last-child { border-bottom: none; }
+  .exp-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .exp-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .exp-date { font-size: 0.84rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+  .exp-id { font-size: 0.78rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .exp-mid { font-size: 0.88rem; color: var(--text); overflow-wrap: anywhere; word-break: break-word; }
+  .exp-mid strong { color: var(--navy); }
+  .exp-meta { font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; word-break: break-word; }
+  .yield-strong { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+  .exp-bottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding-top: 4px; }
+  .pw-name { font-size: 0.82rem; font-weight: 600; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+  .call-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    background: var(--blue-bg);
+    color: var(--blue);
+    border: 1.5px solid var(--blue-border);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .call-btn:hover { background: #dbeafe; }
+
+  /* Desktop Table (>= 768px) */
+  .desktop-table { display: none; }
+  @media (min-width: 768px) {
+    body { padding: 18px; }
+    .mobile-list { display: none; }
+    .desktop-table { display: block; overflow-x: auto; width: 100%; }
+  }
+  .always-table { display: block; overflow-x: auto; width: 100%; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border-light); text-align: left; white-space: nowrap; }
+  th {
+    background: var(--navy);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  td.num, th.num { text-align: right; }
+  tbody tr:nth-child(even) td { background: var(--surface); }
+  tbody tr:hover td { background: var(--surface-hover); }
+  tfoot td { background: var(--navy) !important; color: #fff !important; font-weight: 800; }
+  .phone-link { color: var(--blue); text-decoration: none; font-weight: 700; }
+  .phone-link:hover { text-decoration: underline; }
+
+  /* Badges */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.69rem; font-weight: 800; letter-spacing: 0.02em; }
+  .b-today { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .b-tomorrow { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .b-upcoming { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+  .b-future { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+  .b-overdue { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+  .b-done { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .b-sup { background: #e2e8f0; color: #0f172a; border-radius: 5px; }
+
+  /* Progress Monitor KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  @media (min-width: 768px) { .kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .kpi {
+    border: 1.5px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    background: #fff;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .kpi:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08); }
+  .kpi .k-lbl { font-size: 0.71rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .k-val { font-size: 1.6rem; font-weight: 800; color: var(--navy); margin-top: 3px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpi .k-sub { font-size: 0.72rem; color: var(--muted); margin-top: 4px; font-weight: 600; }
+  .kpi.k-green { border: 1.5px solid var(--green-border); border-left: 4px solid var(--green); background: var(--green-bg); }
+  .kpi.k-green .k-val { color: var(--green); }
+  .kpi.k-red { border: 1.5px solid var(--red-border); border-left: 4px solid var(--red); background: var(--red-bg); }
+  .kpi.k-red .k-val { color: var(--red); }
+  .kpi.k-amber { border: 1.5px solid var(--amber-border); border-left: 4px solid var(--amber); background: var(--amber-bg); }
+  .kpi.k-amber .k-val { color: var(--amber); }
+
+  /* Chart Card & Offline Fallback Bars */
+  .chart-card {
+    border: 1.5px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    margin-bottom: 16px;
+    background: #fff;
+    box-shadow: var(--shadow-sm);
+  }
+  .chart-hdr { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chart-hdr h3 { font-size: 0.96rem; color: var(--navy); font-weight: 800; letter-spacing: -0.01em; }
+  .legend-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.76rem; font-weight: 700; }
+  .leg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+  .chart-box { position: relative; width: 100%; height: 320px; }
+  .fallback-chart { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+  .fb-row { display: grid; grid-template-columns: 120px 1fr 44px; align-items: center; gap: 8px; font-size: 0.78rem; }
+  .fb-bar { display: flex; height: 22px; border-radius: 4px; overflow: hidden; background: var(--surface-hover); }
+  .fb-seg { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 0.7rem; }
+
+  /* Progress Filter Bar */
+  .prog-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  /* Pagination Bar */
+  .load-more-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-top: 1px solid var(--border-light);
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* Actions & Footer */
+  .actions-bar { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn-sec {
+    padding: 8px 15px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--navy);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 38px;
+    box-shadow: var(--shadow-xs);
+    transition: all 0.15s ease;
+  }
+  .btn-sec:hover { border-color: var(--navy); background: var(--surface); }
+  footer {
+    margin-top: 24px;
+    padding: 14px 6px;
+    border-top: 1px solid var(--border-light);
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .empty {
+    text-align: center;
+    padding: 26px 14px;
+    color: var(--muted);
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    font-size: 0.86rem;
+    font-weight: 500;
+  }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--navy);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: none;
+    z-index: 999;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+  }
+
+  @page { size: A4 portrait; margin: 10mm; }
+  @media print {
+    .upload-grid, .upload-card, .module-tabs, .selector-bar, .pills, .prog-filters, .pw-filters, .sched-filters, .f2-subtabs, .actions-bar, .load-more-bar, .net-pill, .no-print { display: none !important; }
+    .mobile-list { display: none !important; }
+    .desktop-table { display: block !important; }
+    body { padding: 0; font-size: 11px; }
+    header { margin-bottom: 8px; padding-bottom: 6px; }
+    .kpi-grid { gap: 6px; margin-bottom: 10px; }
+    .kpi { padding: 8px 10px; box-shadow: none !important; }
+    .kpi .k-val { font-size: 1.25rem; }
+    .group-card, .chart-card { box-shadow: none !important; break-inside: avoid; margin-bottom: 10px; }
+    th, td { padding: 5px 7px; font-size: 0.76rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+<header>
+  <div class="hdr-title-wrap">
+    <h1>Malavalli Taluk CCE Supervision &amp; Progress Tracker</h1>
+  </div>
+  <div class="hdr-meta">
+    <span class="net-pill" id="netPill" aria-live="polite"><span class="net-dot"></span><span id="netText">Online</span></span>
+    <span class="today-pill" id="todayBadge"></span>
+  </div>
+</header>
+
+<!-- SINGLE UPLOAD PANEL: FORM 2 COMPLETED EXCEL (AUTO-UPDATES PENDING & SUPERVISION) -->
+<div class="upload-grid no-print">
+  <section class="upload-card card-comp" id="uploadCard-completed" aria-label="Upload Form 2 Completed Excel">
+    <div class="upload-info">
+      <h2 id="uploadTitle-completed">Form 2 Completed Excel</h2>
+      <p id="dataSourceLabel-completed" aria-live="polite">Preloaded: 26/11/2026 (130/436 Completed · 306 Pending · 42 Sup Pending · Synced with Mandya Sheet)</p>
+    </div>
+    <div class="upload-actions">
+      <label for="excelUploadCompleted" class="upload-btn btn-comp" role="button" tabindex="0">Upload Completed (.xlsx)</label>
+      <input type="file" id="excelUploadCompleted" accept=".xlsx,.xls" style="display:none" onchange="handleExcelUpload(event, 'completed')">
+    </div>
+  </section>
+</div>
+
+<!-- TOP MODULE SWITCHER -->
+<nav class="module-tabs no-print" role="tablist" aria-label="Primary Modules">
+  <button type="button" class="mod-tab active" id="modBtn-sup" role="tab" aria-selected="true" aria-controls="view-sup" onclick="switchModule('sup')">Supervision Tracker</button>
+  <button type="button" class="mod-tab" id="modBtn-prog" role="tab" aria-selected="false" aria-controls="view-prog" onclick="switchModule('prog')">CCE Progress Monitor</button>
+  <button type="button" class="mod-tab" id="modBtn-f2pend" role="tab" aria-selected="false" aria-controls="view-f2pend" onclick="switchModule('f2pend')">Form 2 Progress</button>
+</nav>
+
+<!-- ===================================================================== -->
+<!-- MODULE 1: SUPERVISION TRACKER                                         -->
+<!-- ===================================================================== -->
+<main class="module-view active" id="view-sup" role="tabpanel" aria-labelledby="modBtn-sup">
+  <div class="selector-bar no-print">
+    <div class="sel-group">
+      <label for="filterSup">Supervisor</label>
+      <select id="filterSup" onchange="renderSupervision()">
+        <option value="ALL">All Supervisors</option>
+        <option value="DSO">DSO</option>
+        <option value="AD">AD</option>
+        <option value="SI">SI (Malavalli)</option>
+        <option value="ASO_Shobha">ASO_Shobha</option>
+      </select>
+    </div>
+    <div class="sel-group">
+      <label for="filterTaluk">Hobli / Circle</label>
+      <select id="filterTaluk" onchange="renderSupervision()">
+        <option value="ALL">All Hoblis (Malavalli)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="pills no-print" id="supMainPills" role="tablist" aria-label="Supervision Date Filter">
+    <button type="button" class="pill active" data-tab="today" onclick="switchSupTab('today')">Today <span class="cnt" id="cnt-today">0</span></button>
+    <button type="button" class="pill" data-tab="tomorrow" onclick="switchSupTab('tomorrow')">Tomorrow <span class="cnt" id="cnt-tomorrow">0</span></button>
+    <button type="button" class="pill" data-tab="next3" onclick="switchSupTab('next3')">Next 3 Days <span class="cnt" id="cnt-next3">0</span></button>
+    <button type="button" class="pill" data-tab="overdue" onclick="switchSupTab('overdue')">Overdue <span class="cnt" id="cnt-overdue">0</span></button>
+    <button type="button" class="pill" data-tab="all" onclick="switchSupTab('all')">All Pending <span class="cnt" id="cnt-all">0</span></button>
+    <button type="button" class="pill" data-tab="completed" onclick="switchSupTab('completed')">Sup Form 2 Completed <span class="cnt" id="cnt-supcomp">0</span></button>
+  </div>
+
+  <div class="sub-pills-wrap no-print" id="supCompPills" role="tablist" aria-label="Supervision Completed Date Filter">
+    <button type="button" class="pill active" data-sctab="today" onclick="switchSupCompTab('today')">Today Completed <span class="cnt" id="sccnt-today">0</span></button>
+    <button type="button" class="pill" data-sctab="yesterday" onclick="switchSupCompTab('yesterday')">Yesterday Completed <span class="cnt" id="sccnt-yesterday">0</span></button>
+    <button type="button" class="pill" data-sctab="daybefore" onclick="switchSupCompTab('daybefore')">Day Before Yesterday <span class="cnt" id="sccnt-daybefore">0</span></button>
+    <button type="button" class="pill" data-sctab="all" onclick="switchSupCompTab('all')">All Completed <span class="cnt" id="sccnt-all">0</span></button>
+  </div>
+
+  <div id="contentArea"></div>
+
+  <div class="actions-bar no-print">
+    <button type="button" class="btn-sec" onclick="exportSupCSV()">Export Supervision CSV</button>
+    <button type="button" class="btn-sec" onclick="window.print()">Print List</button>
+  </div>
+</main>
+
+<!-- ===================================================================== -->
+<!-- MODULE 2: CCE PROGRESS MONITOR (KHARIF 2026-27)                       -->
+<!-- ===================================================================== -->
+<section class="module-view" id="view-prog" role="tabpanel" aria-labelledby="modBtn-prog">
+  <!-- 5 KPI CARDS -->
+  <div class="kpi-grid" id="progKpiGrid"></div>
+
+  <!-- WORKLOAD CHART -->
+  <div class="chart-card">
+    <div class="chart-hdr">
+      <h3>Malavalli Taluk — Hobli-wise Workload Distribution (9 Hoblis)</h3>
+      <div class="legend-row">
+        <span><span class="leg-dot" style="background:#15803d;"></span>Completed</span>
+        <span><span class="leg-dot" style="background:#dc2626;"></span>Pending</span>
+        <span><span class="leg-dot" style="background:#d97706;"></span>F1 Not Comp</span>
+      </div>
+    </div>
+    <div class="chart-box" id="chartContainer">
+      <canvas id="workloadChart"></canvas>
+    </div>
+  </div>
+
+  <!-- 7-TALUK MASTER SUMMARY TABLE -->
+  <div class="group-card">
+    <div class="group-hdr">
+      <div class="group-hdr-left">
+        <h3>Malavalli Taluk — Hobli-wise Master Summary (Kharif 2026–27)</h3>
+        <span class="group-sub" id="progSummarySub">9 Hoblis + No Sowing · Taluk Planned Base: 436 · SI Mobile: 9008737033</span>
+      </div>
+      <button type="button" class="btn-sec no-print" onclick="exportProgressExcel()">Export Summary Excel</button>
+    </div>
+    <div class="always-table">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Hobli / Circle</th>
+            <th class="num">Planned</th>
+            <th class="num">F2 Comp</th>
+            <th class="num">F2 Pend</th>
+            <th class="num">F2 %</th>
+          </tr>
+        </thead>
+        <tbody id="progTalukBody"></tbody>
+        <tfoot id="progTalukFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="actions-bar no-print">
+    <button type="button" class="btn-sec" onclick="window.print()">Print Report</button>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- MODULE 3: FORM 2 PROGRESS (FORM 2 PENDING + FORM 2 COMPLETED)         -->
+<!-- ===================================================================== -->
+<section class="module-view" id="view-f2pend" role="tabpanel" aria-labelledby="modBtn-f2pend">
+  <div class="f2-subtabs no-print" role="tablist" aria-label="Form 2 Progress Views">
+    <button type="button" class="f2-subtab active" id="f2SubBtn-pending" data-f2sub="pending" role="tab" aria-selected="true" onclick="switchF2SubTab('pending')">Form 2 Pending (PW-wise)</button>
+    <button type="button" class="f2-subtab" id="f2SubBtn-schedule" data-f2sub="schedule" role="tab" aria-selected="false" onclick="switchF2SubTab('schedule')">Harvest Schedule</button>
+    <button type="button" class="f2-subtab" id="f2SubBtn-completed" data-f2sub="completed" role="tab" aria-selected="false" onclick="switchF2SubTab('completed')">Form 2 Completed</button>
+  </div>
+
+  <!-- SUB-VIEW A: FORM 2 PENDING (PRIMARY WORKER-WISE SUMMARY TABLE) -->
+  <div class="f2-subview active" id="f2SubView-pending">
+    <div class="pw-filters no-print">
+      <div class="sel-group">
+        <label for="pwFilterTaluk">Hobli / Circle</label>
+        <select id="pwFilterTaluk" onchange="onPwTalukChange()">
+          <option value="ALL">All Hoblis (Malavalli)</option>
+        </select>
+      </div>
+      <div class="sel-group">
+        <label for="pwFilterCrop">Crop</label>
+        <select id="pwFilterCrop" onchange="renderPwPending()">
+          <option value="ALL">All Crops</option>
+        </select>
+      </div>
+      <div class="sel-group">
+        <label for="pwFilterDept">Department</label>
+        <select id="pwFilterDept" onchange="renderPwPending()">
+          <option value="ALL">All Departments</option>
+        </select>
+      </div>
+      <div class="sel-group">
+        <label for="pwSortBy">Sort Primary Workers</label>
+        <select id="pwSortBy" onchange="renderPwPending()">
+          <option value="desc">Pending Count (High → Low)</option>
+          <option value="asc">Pending Count (Low → High)</option>
+          <option value="name">PW Name (A → Z)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="pw-stat-strip" id="pwStatStrip"></div>
+
+    <div id="pwPendingArea"></div>
+
+    <div class="actions-bar no-print">
+      <button type="button" class="btn-pdf" id="btnDownloadPwPdfBottom" onclick="downloadPwPendingPDF(this)">Download PDF</button>
+      <button type="button" class="btn-sec" onclick="exportPwPendingCSV()">Export PW Pending CSV</button>
+      <button type="button" class="btn-sec" onclick="window.print()">Print Report</button>
+    </div>
+  </div>
+
+  <!-- SUB-VIEW B: FORM 2 HARVEST SCHEDULE (TODAY / TOMORROW / NEXT 3 / NEXT 7 / OVERDUE / ALL) -->
+  <div class="f2-subview" id="f2SubView-schedule">
+    <div class="group-card" id="f2ScheduleCard">
+      <div class="group-hdr">
+        <div class="group-hdr-left">
+          <h3>Form 2 Pending — Harvest Schedule</h3>
+          <span class="group-sub">All pending Form 2 experiments grouped by harvest timeline</span>
+        </div>
+        <button type="button" class="btn-sec no-print" onclick="exportF2ScheduleCSV()">Export Tab CSV</button>
+      </div>
+      <div style="padding:10px 14px 2px;" class="no-print">
+        <div class="pills" style="margin-bottom:6px;" role="tablist" aria-label="Harvest Schedule Date Filter">
+          <button type="button" class="pill active" data-stab="today" onclick="switchSchedTab('today')">Today <span class="cnt" id="scnt-today">0</span></button>
+          <button type="button" class="pill" data-stab="tomorrow" onclick="switchSchedTab('tomorrow')">Tomorrow <span class="cnt" id="scnt-tomorrow">0</span></button>
+          <button type="button" class="pill" data-stab="next3" onclick="switchSchedTab('next3')">Next 3 Days <span class="cnt" id="scnt-next3">0</span></button>
+          <button type="button" class="pill" data-stab="next7" onclick="switchSchedTab('next7')">Next 7 Days <span class="cnt" id="scnt-next7">0</span></button>
+          <button type="button" class="pill" data-stab="overdue" onclick="switchSchedTab('overdue')">Overdue <span class="cnt" id="scnt-overdue">0</span></button>
+          <button type="button" class="pill" data-stab="all" onclick="switchSchedTab('all')">All Pending <span class="cnt" id="scnt-all">0</span></button>
+        </div>
+      </div>
+      <div class="sched-filters no-print">
+        <select id="schedFilterTaluk" aria-label="Filter by Hobli" onchange="onSchedTalukChange()">
+          <option value="ALL">All Hoblis (Malavalli)</option>
+        </select>
+        <select id="schedFilterCrop" aria-label="Filter by Crop" onchange="resetSchedLimitAndRender()">
+          <option value="ALL">All Crops</option>
+        </select>
+        <select id="schedFilterDept" aria-label="Filter by Department" onchange="resetSchedLimitAndRender()">
+          <option value="ALL">All Departments</option>
+        </select>
+      </div>
+      <div id="f2ScheduleArea"></div>
+    </div>
+
+    <div class="actions-bar no-print">
+      <button type="button" class="btn-sec" onclick="window.print()">Print Report</button>
+    </div>
+  </div>
+
+  <!-- SUB-VIEW C: FORM 2 COMPLETED -->
+  <div class="f2-subview" id="f2SubView-completed">
+    <div class="group-card" id="completedDetailsCard">
+      <div class="group-hdr">
+        <div class="group-hdr-left">
+          <h3>Form 2 Completed Experiments</h3>
+          <span class="group-sub">Filter by Today, Yesterday, Day Before Yesterday, or All Completed</span>
+        </div>
+        <button type="button" class="btn-sec no-print" onclick="exportCompletedCSV()">Export Tab CSV</button>
+      </div>
+      <div style="padding:10px 14px 2px;" class="no-print">
+        <div class="pills" style="margin-bottom:6px;" role="tablist" aria-label="Completed Date Filter">
+          <button type="button" class="pill active" data-ptab="today" onclick="switchProgTab('today')">Today <span class="cnt" id="pcnt-today">0</span></button>
+          <button type="button" class="pill" data-ptab="yesterday" onclick="switchProgTab('yesterday')">Yesterday <span class="cnt" id="pcnt-yesterday">0</span></button>
+          <button type="button" class="pill" data-ptab="daybefore" onclick="switchProgTab('daybefore')">Day Before Yesterday <span class="cnt" id="pcnt-daybefore">0</span></button>
+          <button type="button" class="pill" data-ptab="all" onclick="switchProgTab('all')">All Completed <span class="cnt" id="pcnt-all">0</span></button>
+        </div>
+      </div>
+      <div class="prog-filters no-print">
+        <select id="progFilterTaluk" aria-label="Filter by Hobli" onchange="resetProgLimitAndRender()">
+          <option value="ALL">All Hoblis (Malavalli)</option>
+        </select>
+        <select id="progFilterDept" aria-label="Filter by Department" onchange="resetProgLimitAndRender()">
+          <option value="ALL">All Departments</option>
+        </select>
+      </div>
+      <div id="progCompletedArea"></div>
+    </div>
+
+    <div class="actions-bar no-print">
+      <button type="button" class="btn-sec" onclick="window.print()">Print Report</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Designed and developed by Gangadhar, Statistical Inspector, Taluk Office Malavalli, Mandya
+</footer>
+
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* ================= CONFIG & EMBEDDED BASELINE DATA ================= */
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxWWMjOAX0ZUZCNePJxBBYroc9kyb6VEq2oRUkWiQYL0CglRFwKadsUtxTdlf0wiXf1-A/exec";
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB safety limit
+const FETCH_TIMEOUT_MS = 45000;
+const PAGE_SIZE = 100;
+const DEFAULT_PEND_STATUS = 'Preloaded: 26/11/2026 (404 Supervision Pending)';
+const DEFAULT_COMP_STATUS = 'Preloaded: 26/11/2026 (130/436 Completed · 306 Pending · 42 Sup Pending · Synced with Mandya Sheet)';
+
+const TALUK_SI_MOBILE = {
+  "ಕೃಷ್ಣರಾಜಪೇಟೆ": "9611070519",
+  "ಮಂಡ್ಯ": "9743512256",
+  "ಮಳವಳ್ಳಿ": "9008737033",
+  "ಪಾಂಡವಪುರ": "8722161206",
+  "ನಾಗಮಂಗಲ": "7022771144",
+  "ಮದ್ದೂರ": "8892992670",
+  "ಮದ್ದೂರು": "8892992670",
+  "ಶ್ರೀರಂಗಪಟ್ಟಣ": "9071083535",
+  "KR Pete": "9611070519",
+  "Mandya": "9743512256",
+  "Malavalli": "9008737033",
+  "Pandavapura": "8722161206",
+  "Nagamangala": "7022771144",
+  "Madduru": "8892992670",
+  "Srirangapatna": "9071083535"
+};
+const TALUK_MASTER = Object.freeze([{"id": 1, "nameEn": "1. K.R. Pet", "nameKn": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "planned": 620, "f1Comp": 620, "f1NotComp": 0, "f2Harv": 209, "noSowing": 12, "portalGap": 2}, {"id": 2, "nameEn": "2. Nagamangala", "nameKn": "ನಾಗಮಂಗಲ", "planned": 432, "f1Comp": 432, "f1NotComp": 0, "f2Harv": 146, "noSowing": 10, "portalGap": 0}, {"id": 3, "nameEn": "3. Pandavapura", "nameKn": "ಪಾಂಡವಪುರ", "planned": 342, "f1Comp": 342, "f1NotComp": 0, "f2Harv": 94, "noSowing": 14, "portalGap": 3}, {"id": 4, "nameEn": "4. Srirangapatna", "nameKn": "ಶ್ರೀರಂಗಪಟ್ಟಣ", "planned": 210, "f1Comp": 210, "f1NotComp": 0, "f2Harv": 40, "noSowing": 20, "portalGap": 0}, {"id": 5, "nameEn": "5. Mandya", "nameKn": "ಮಂಡ್ಯ", "planned": 434, "f1Comp": 434, "f1NotComp": 0, "f2Harv": 86, "noSowing": 0, "portalGap": 0}, {"id": 6, "nameEn": "6. Maddur", "nameKn": "ಮದ್ದೂರ", "planned": 384, "f1Comp": 384, "f1NotComp": 0, "f2Harv": 48, "noSowing": 40, "portalGap": 0}, {"id": 7, "nameEn": "7. Malavalli", "nameKn": "ಮಳವಳ್ಳಿ", "planned": 436, "f1Comp": 436, "f1NotComp": 0, "f2Harv": 78, "noSowing": 52, "portalGap": 0}]);
+const BASELINE_F1_PEND = Object.freeze([]);
+const SUPERVISION_MAP = Object.freeze({"6910047": "SI", "6910055": "SI", "6910056": "SI", "6910059": "DSO", "6910060": "DSO", "6910066": "SI", "6910072": "ASO", "6910078": "SI", "6910079": "SI", "6910083": "DSO", "6910087": "SI", "6910107": "DSO", "6910119": "SI", "6910137": "SI", "6910143": "ASO", "6910149": "SI", "6910151": "ASO", "6910157": "SI", "6910161": "AD", "6910163": "SI", "6910167": "SI", "6910171": "SI", "6910175": "SI", "6910179": "SI", "6910187": "ASO", "6910193": "SI", "6910201": "ASO", "6910203": "SI", "6910209": "SI", "6910213": "SI", "6910221": "SI", "6910225": "ASO", "6910231": "ASO", "6910233": "SI", "6910239": "SI", "6910241": "AD", "6910247": "SI", "6910255": "SI", "6910257": "ASO", "6910271": "ASO", "6910273": "SI", "6910276": "ASO", "6910281": "SI", "6910291": "SI", "6910300": "ASO", "6910303": "SI", "6910305": "SI", "6910315": "SI", "6910321": "ASO", "6910329": "SI", "6910333": "ASO", "6910337": "ASO", "6910339": "SI", "6910352": "SI", "6910357": "SI", "6910363": "ASO", "6910365": "SI", "6910373": "ASO", "6910375": "SI", "6910381": "ASO", "6910821": "SI", "6910822": "SI", "6910833": "ASO", "6910834": "ASO", "6910835": "SI", "6910836": "SI", "6910837": "SI", "6910838": "SI", "6910845": "DSO", "6910846": "DSO", "6910849": "ASO", "6910850": "ASO", "6910853": "SI", "6910854": "SI", "6910857": "SI", "6910858": "SI", "6910870": "ASO", "6910875": "ASO", "6910881": "SI", "6910882": "SI", "6910885": "ASO", "6910886": "ASO", "6910889": "ASO", "6910899": "ASO", "6910902": "ASO", "6910913": "ASO", "6910914": "ASO", "6910921": "SI", "6910922": "SI", "6910931": "ASO", "6910933": "ASO", "6910943": "DSO", "6910951": "ASO", "6910952": "ASO", "6910963": "ASO", "6910964": "ASO", "6910979": "SI", "6910980": "SI", "6910985": "DSO", "6910986": "DSO", "6911011": "SI", "6911012": "SI", "6911019": "ASO", "6911020": "ASO", "6911023": "AD", "6911024": "AD", "6911027": "ASO", "6911028": "ASO", "6911051": "SI", "6911052": "SI", "6911063": "AD", "6911064": "AD", "6911075": "ASO", "6911076": "ASO", "6911085": "SI", "6911086": "SI", "6911091": "SI", "6911092": "SI", "6911107": "SI", "6911108": "SI", "6911117": "ASO", "6911118": "ASO", "6911121": "SI", "6911122": "SI", "6911123": "SI", "6911124": "SI", "6911125": "ASO", "6911126": "ASO", "6911131": "ASO", "6911132": "ASO", "6911151": "ASO", "6911152": "ASO", "6911153": "ASO", "6911154": "ASO", "6911164": "ASO", "6911167": "AD", "6911168": "AD", "6911169": "ASO", "6911170": "ASO", "6911185": "SI", "6911186": "SI", "6911193": "SI", "6911194": "SI", "6911201": "SI", "6911202": "SI", "6911203": "SI", "6911204": "SI", "6911205": "DSO", "6911206": "DSO", "6911211": "ASO", "6911212": "ASO", "6911223": "ASO", "6911224": "ASO", "6911231": "SI", "6911232": "SI", "6911233": "SI", "6911234": "SI", "6911255": "AD", "6911256": "AD", "6911257": "SI", "6911258": "SI", "6911267": "ASO", "6911268": "ASO", "6911269": "SI", "6911270": "SI", "6911315": "ASO", "6911316": "ASO", "6911359": "ASO", "6911360": "ASO", "6911361": "SI", "6911362": "SI", "6911371": "AD", "6911372": "AD", "6911377": "ASO", "6911378": "ASO", "6911379": "ASO", "6911380": "ASO", "6911381": "DSO", "6911382": "DSO", "6911389": "ASO", "6911390": "ASO", "6911391": "SI", "6911392": "SI", "6911399": "SI", "6911400": "SI", "6911401": "ASO", "6911402": "ASO", "6911409": "ASO", "6911410": "ASO", "6911419": "ASO", "6911420": "ASO", "6911429": "ASO", "6911430": "ASO", "6911441": "SI", "6911442": "SI", "6911451": "DSO", "6911452": "DSO", "6911455": "SI", "6911456": "SI", "6911463": "DSO", "6911464": "DSO", "6911491": "ASO", "6911492": "ASO", "6911529": "ASO", "6911530": "ASO", "6911561": "SI", "6911562": "SI", "6911573": "ASO", "6911574": "ASO", "6911577": "SI", "6911578": "SI", "6911593": "SI", "6911594": "SI", "6911893": "SI", "6911894": "SI", "6911913": "DSO", "6911914": "DSO", "6911915": "ASO", "6911916": "ASO", "6911943": "ASO", "6911944": "ASO", "6911947": "AD", "6911948": "AD", "6911957": "ASO", "6911958": "ASO", "6911981": "SI", "6911982": "SI", "6911983": "SI", "6911984": "SI", "6911985": "SI", "6911986": "SI", "6911987": "SI", "6911988": "SI", "6911995": "ASO", "6911996": "ASO", "6912007": "ASO", "6912008": "ASO", "6912009": "SI", "6912010": "SI", "6912027": "SI", "6912028": "SI", "6912035": "SI", "6912036": "SI", "6912077": "SI", "6912078": "SI", "6912087": "ASO", "6912088": "ASO", "6912095": "SI", "6912096": "SI", "6912107": "SI", "6912108": "SI", "6912117": "SI", "6912118": "SI", "6912127": "ASO", "6912128": "ASO", "6912154": "SI", "6912155": "SI", "6912165": "SI", "6912166": "SI", "6912173": "SI", "6912174": "SI", "6912187": "SI", "6912188": "SI", "6912197": "SI", "6912198": "SI", "6912199": "ASO", "6912200": "ASO", "6912225": "SI", "6912226": "SI", "6912235": "SI", "6912236": "SI", "6912243": "SI", "6912244": "SI", "6912251": "ASO", "6912252": "ASO", "6912259": "SI", "6912260": "SI", "6912267": "SI", "6912268": "SI", "6912277": "SI", "6912278": "SI", "6912311": "DSO", "6912312": "DSO", "6912317": "ASO", "6912318": "ASO", "6912319": "ASO", "6912320": "ASO", "6912333": "ASO", "6912334": "ASO", "6912347": "SI", "6912348": "SI", "6912357": "AD", "6912358": "AD", "6912367": "SI", "6912368": "SI", "6912375": "ASO", "6912376": "ASO", "6912397": "DSO", "6912398": "DSO", "6912399": "ASO", "6912400": "ASO", "6912417": "ASO", "6912418": "ASO", "6912421": "SI", "6912422": "SI", "6912437": "SI", "6912438": "SI", "6912441": "SI", "6912442": "SI", "6922469": "SI", "6922470": "SI", "6922471": "SI", "6922472": "SI", "6922477": "SI", "6922478": "SI", "6922479": "SI", "6922480": "SI", "6922481": "SI", "6922482": "SI", "6922483": "SI", "6922484": "SI", "6922513": "DSO", "6922514": "DSO", "6922515": "DSO", "6922516": "DSO", "6922525": "ASO", "6922526": "ASO", "6922527": "ASO", "6922528": "ASO", "6922529": "AD", "6922530": "AD", "6922531": "AD", "6922532": "AD", "6922534": "ASO", "6922536": "ASO", "6922538": "ASO", "6922540": "ASO", "6922547": "SI", "6922548": "SI", "6922549": "SI", "6922550": "SI", "6922565": "SI", "6922566": "SI", "6922567": "SI", "6922568": "SI", "6922569": "SI", "6922570": "SI", "6922571": "SI", "6922572": "SI", "6922574": "ASO", "6922578": "ASO", "6922579": "ASO", "6922580": "ASO", "6922581": "ASO", "6922582": "ASO", "6922607": "SI", "6922608": "SI", "6944379": "ASO", "6944380": "ASO", "6944381": "SI", "6944382": "SI", "6944387": "DSO", "6944388": "DSO", "6944415": "AD", "6944416": "AD", "6944447": "SI", "6944448": "SI", "6944451": "ASO", "6944452": "ASO", "6944467": "SI", "6944468": "SI", "6944482": "ASO", "6944483": "ASO", "6944487": "SI", "6944488": "SI", "6944495": "SI", "6944496": "SI", "6944517": "SI", "6944518": "SI", "6944537": "SI", "6944538": "SI", "6944545": "DSO", "6944546": "DSO", "6944547": "ASO", "6944548": "ASO", "6944561": "SI", "6944562": "SI", "6944565": "ASO", "6944566": "ASO", "6944571": "SI", "6944572": "SI", "6944579": "SI", "6944580": "SI", "6944591": "ASO", "6944592": "ASO", "6944599": "SI", "6944600": "SI", "6944615": "AD", "6944616": "AD", "6944621": "SI", "6944622": "SI", "6944633": "AD", "6944634": "AD", "6944653": "SI", "6944654": "SI", "6944675": "SI", "6944676": "SI", "6944677": "ASO", "6944678": "ASO", "6944697": "SI", "6944698": "SI", "6944701": "DSO", "6944702": "DSO", "6944751": "AD", "6944752": "AD", "6944759": "SI", "6944760": "SI", "6944765": "SI", "6944766": "SI", "6944767": "SI", "6944768": "SI", "6944773": "DSO", "6944774": "DSO", "6944803": "ASO", "6944817": "ASO", "6944821": "ASO", "6944829": "ASO", "6944830": "ASO", "6944843": "ASO", "6944845": "ASO", "6944850": "ASO", "6944856": "ASO", "6944869": "ASO", "6944870": "ASO", "6944872": "ASO", "6944874": "ASO", "6944882": "ASO", "6944889": "ASO", "6944893": "ASO", "6944899": "ASO", "6944900": "ASO", "6944905": "ASO", "6944910": "ASO", "6944915": "ASO", "6944916": "ASO", "6944921": "SI", "6944922": "SI", "6944923": "ASO", "6944924": "ASO", "6944926": "ASO", "6944929": "ASO", "6944930": "ASO", "6944931": "ASO", "6944932": "ASO", "6944934": "ASO", "6944935": "ASO", "6944937": "ASO", "6944938": "ASO", "6944939": "ASO", "6944940": "ASO", "6944945": "ASO", "6944948": "ASO", "6944953": "ASO", "6944954": "ASO", "6944955": "ASO", "6944956": "ASO", "6944957": "ASO", "6944958": "ASO", "6944959": "ASO", "6944960": "ASO", "6944963": "AD", "6944964": "AD", "6944965": "ASO", "6944966": "ASO", "6944967": "ASO", "6944968": "ASO", "6944969": "ASO", "6944970": "ASO", "6944971": "ASO", "6944972": "ASO", "6944977": "ASO", "6944978": "ASO", "6944979": "ASO", "6944980": "ASO", "6944983": "ASO", "6944984": "ASO", "6944985": "ASO", "6944986": "ASO", "6944987": "ASO", "6944988": "ASO", "6944989": "ASO", "6944990": "ASO", "6945015": "ASO", "6945030": "ASO", "6945031": "SI", "6945032": "SI", "6945039": "ASO", "6945047": "ASO", "6945048": "ASO", "6945053": "ASO", "6945054": "ASO", "6945057": "ASO", "6945058": "ASO", "6945061": "ASO", "6945064": "ASO", "6945066": "ASO", "6945067": "ASO", "6945068": "ASO", "6945071": "ASO", "6945072": "ASO", "6945075": "ASO", "6945076": "ASO", "6945077": "ASO", "6945078": "ASO", "6945079": "ASO", "6945080": "ASO", "6945083": "ASO", "6945084": "ASO", "6945085": "ASO", "6945086": "ASO", "6945087": "ASO", "6945088": "ASO", "6945089": "ASO", "6945090": "ASO", "6945093": "DSO", "6945111": "SI", "6945112": "SI", "6945113": "SI", "6945114": "SI", "6945115": "SI", "6945116": "SI", "6945117": "SI", "6945118": "SI", "6945119": "ASO", "6945120": "ASO", "6945132": "ASO", "6945161": "DSO", "6945162": "DSO", "6945163": "ASO", "6945164": "ASO", "6945171": "ASO", "6945181": "SI", "6945199": "ASO", "6945200": "ASO", "6945201": "ASO", "6945217": "ASO", "6945218": "ASO", "6945221": "SI", "6945222": "SI"});
+const BASELINE_SUP_DATA = [{"sup": "SI", "id": 6910055, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ1", "village": "ಹರಳಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "4/*/1", "date": "2027-02-04", "date_disp": "04/02/2027", "pw": "KUMAR", "phone": "9900869967", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910056, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ1", "village": "ಕೆನ್ನಾಳು", "crop": "ಭತ್ತ", "syno": "45/*/1", "date": "2026-12-07", "date_disp": "07/12/2026", "pw": "KUMAR", "phone": "9900869967", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "DSO", "id": 6910059, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ2", "village": "ತಾಳಶಾಸನ", "crop": "ಭತ್ತ", "syno": "142/*/*", "date": "2026-12-10", "date_disp": "10/12/2026", "pw": "Mahadev D", "phone": "8861612534", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "DSO", "id": 6910060, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ2", "village": "ತಾಳಶಾಸನ", "crop": "ಭತ್ತ", "syno": "145/*/*", "date": "2026-12-14", "date_disp": "14/12/2026", "pw": "Mahadev D", "phone": "8861612534", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910066, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ2", "village": "ಅಗಟಹಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "73/*/2", "date": "2026-12-31", "date_disp": "31/12/2026", "pw": "GOOLAPPA HORATTI", "phone": "9844394697", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6910072, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಮೇಲುಕೋಟೆ", "village": "ಮೇಲುಕೋಟೆ", "crop": "ರಾಗಿ", "syno": "51/*/7", "date": "2027-01-13", "date_disp": "13/01/2027", "pw": "SANATH", "phone": "8746957670", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910078, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಇಳ್ಳೇನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "33/*/3", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "VISHWANATHACHARI", "phone": "9880156892", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910079, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ದೊಡ್ಡಬೋಗನಹಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "68/*/2", "date": "2026-12-16", "date_disp": "16/12/2026", "pw": "PRASANTH", "phone": "8970544234", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "DSO", "id": 6910083, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ1", "village": "ಚಿಕ್ಕಾಡೆ", "crop": "ಭತ್ತ", "syno": "99/*/5", "date": "2026-11-30", "date_disp": "30/11/2026", "pw": "SHIVARAJU T", "phone": "8970078013", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910087, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಬೇಬಿ", "crop": "ಭತ್ತ", "syno": "17/*/9", "date": "2027-01-09", "date_disp": "09/01/2027", "pw": "ARUNESH", "phone": "9341050545", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "DSO", "id": 6910107, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಮೇಲುಕೋಟೆ", "village": "ಮಹದೇಶ್ವರಪುರ", "crop": "ರಾಗಿ", "syno": "220/*/4", "date": "2026-12-29", "date_disp": "29/12/2026", "pw": "SOWMYA C", "phone": "8050595705", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910119, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಮೇಲುಕೋಟೆ", "village": "ಬಳಘಟ್ಟ", "crop": "ಭತ್ತ", "syno": "9/*/3", "date": "2026-12-15", "date_disp": "15/12/2026", "pw": "LOKESH T K", "phone": "9686338503", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910137, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ2", "village": "ಕನಗನಮರಡಿ", "crop": "ಭತ್ತ", "syno": "97/*/3", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "RAJENDRA T K", "phone": "9480872401", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910143, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ1", "village": "ತಿರುಮಲಾಪುರ / ತೊಣ್ಣೂರು", "crop": "ಭತ್ತ", "syno": "28/*/1", "date": "2026-12-21", "date_disp": "21/12/2026", "pw": "P C KUMARA", "phone": "9449933955", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910149, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ತಿರುಮಲಾಪುರ / ತೊಣ್ಣೂರು", "crop": "ರಾಗಿ", "syno": "8/*/2", "date": "2026-12-07", "date_disp": "07/12/2026", "pw": "PRASANTH", "phone": "8970544234", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6910151, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಹರವು", "crop": "ಭತ್ತ", "syno": "516/*/1", "date": "2026-12-20", "date_disp": "20/12/2026", "pw": "UMASHANKAR", "phone": "9480872396", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910157, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಸೀತಾಪುರ", "crop": "ಭತ್ತ", "syno": "93/*/1", "date": "2026-12-23", "date_disp": "23/12/2026", "pw": "RAGHU B N", "phone": "9902638279", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "AD", "id": 6910161, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಕಟ್ಟೇರಿ", "crop": "ಭತ್ತ", "syno": "6/*/*", "date": "2027-01-18", "date_disp": "18/01/2027", "pw": "D P KUMARA", "phone": "9900908772", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910163, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಬಿಂಡಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "94/*/*", "date": "2026-12-25", "date_disp": "25/12/2026", "pw": "ASHA B S", "phone": "9980144936", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910167, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಗಿರಿಯಾರಹಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "93/*/3A", "date": "2026-12-12", "date_disp": "12/12/2026", "pw": "MAHADEVU", "phone": "8197072938", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910171, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಮೇಲುಕೋಟೆ", "village": "ಬೋರಾಪುರ", "crop": "ಭತ್ತ", "syno": "15/*/14", "date": "2026-12-29", "date_disp": "29/12/2026", "pw": "AARATHIKUMARI", "phone": "9945691770", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910175, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಮೇಲುಕೋಟೆ", "village": "ಗರುಡಪುರ", "crop": "ರಾಗಿ", "syno": "7/*/2", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "RANJITHA", "phone": "8088657694", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910179, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ನಾರಾಯಣಪುರ", "crop": "ಭತ್ತ", "syno": "114/*/*", "date": "2026-12-12", "date_disp": "12/12/2026", "pw": "T B JAGADEESH", "phone": "8310435709", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910187, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ2", "village": "ಕ್ಯಾತನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "181/*/2", "date": "2026-10-30", "date_disp": "30/10/2026", "pw": "MADHURA", "phone": "7710517311", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910193, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ1", "village": "ಕೆ.ಬೆಟ್ಟಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "81/*/3", "date": "2026-12-14", "date_disp": "14/12/2026", "pw": "DEVARAJU B H", "phone": "9980447513", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910201, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ1", "village": "ಹಿರೇಮರಳಿ", "crop": "ರಾಗಿ", "syno": "84/*/1", "date": "2026-12-27", "date_disp": "27/12/2026", "pw": "AMBIKA", "phone": "6360829718", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910203, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ2", "village": "ತಿರುಮಲಾಪುರ", "crop": "ರಾಗಿ", "syno": "2/*/3", "date": "2026-12-25", "date_disp": "25/12/2026", "pw": "GOOLAPPA HORATTI", "phone": "9844394697", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910209, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ1", "village": "ಶ್ಯಾದನಹಳ್ಳಿ", "crop": "ಹುರುಳಿ", "syno": "112/*/2", "date": "2027-01-27", "date_disp": "27/01/2027", "pw": "RAJU HANUMANTA LAMANI", "phone": "8618539298", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910213, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ2", "village": "ಅಗಟಹಳ್ಳಿ", "crop": "ಹುರುಳಿ", "syno": "93/*/9", "date": "2026-12-28", "date_disp": "28/12/2026", "pw": "GOOLAPPA HORATTI", "phone": "9844394697", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "AD", "id": 6910241, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಕಸಬಾ2", "village": "ಚಿಕ್ಕಬ್ಯಾಡರಹಳ್ಳಿ", "crop": "ಕಬ್ಬು", "syno": "19/*/5", "date": "2027-01-20", "date_disp": "20/01/2027", "pw": "GOOLAPPA HORATTI", "phone": "9844394697", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910247, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಬೇಬಿ", "crop": "ರಾಗಿ", "syno": "220/*/7", "date": "2026-12-23", "date_disp": "23/12/2026", "pw": "SIDDESH", "phone": "9353732880", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910255, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಬೇಬಿ", "crop": "ಹುರುಳಿ", "syno": "220/*/9", "date": "2027-01-09", "date_disp": "09/01/2027", "pw": "SIDDESH", "phone": "9353732880", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6910257, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಅಂತನಹಳ್ಳಿ", "crop": "ಹುರುಳಿ", "syno": "50/*/*", "date": "2027-01-10", "date_disp": "10/01/2027", "pw": "SOMACHARI", "phone": "9900871296", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6910271, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಡಿಂಕಾಶೆಟ್ಟಿಹಳ್ಳಿ", "crop": "ತೊಗರಿ", "syno": "74/*/4", "date": "2026-12-28", "date_disp": "28/12/2026", "pw": "SHIVANANDA", "phone": "9663074618", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910273, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಕಡಬ", "crop": "ತೊಗರಿ", "syno": "104/*/4", "date": "2026-11-26", "date_disp": "26/11/2026", "pw": "KIRAN", "phone": "9380741819", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910315, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಚಿನಕುರಳಿ", "village": "ಕಟ್ಟೇರಿ", "crop": "ಕಬ್ಬು", "syno": "92/*/1", "date": "2026-12-29", "date_disp": "29/12/2026", "pw": "NANJUNDASWAMY", "phone": "8951469177", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910329, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಮೇಲುಕೋಟೆ", "village": "ಬಳಘಟ್ಟ", "crop": "ರಾಗಿ", "syno": "34/*/8B", "date": "2026-12-27", "date_disp": "27/12/2026", "pw": "RAMESH M", "phone": "9686857400", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6910333, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಮೇಲುಕೋಟೆ", "village": "ನೀಲನಹಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "145/*/8", "date": "2026-12-29", "date_disp": "29/12/2026", "pw": "SOWMYA C", "phone": "8050595705", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6910337, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಮೇಲುಕೋಟೆ", "village": "ಗೌಡಗೆರೆ", "crop": "ಹುರುಳಿ", "syno": "69/*/3", "date": "2027-01-20", "date_disp": "20/01/2027", "pw": "VINUTHA G", "phone": "9108204844", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910339, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಮೇಲುಕೋಟೆ", "village": "ನರಹಳ್ಳಿ", "crop": "ಹುರುಳಿ", "syno": "92/*/3", "date": "2026-12-29", "date_disp": "29/12/2026", "pw": "BHEEMANNA", "phone": "9591716209", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910357, "taluk": "ಪಾಂಡವಪುರ", "hobli": "ಮೇಲುಕೋಟೆ", "village": "ಮಹದೇಶ್ವರಪುರ", "crop": "ಎಲೆಕೋಸು", "syno": "107/*/7", "date": "2026-11-21", "date_disp": "21/11/2026", "pw": "PAVITHRA M S", "phone": "8296044765", "dept": "Department of Horticulture", "desig": "HA"}, {"sup": "SI", "id": 6910821, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-1ನೇ ವಲಯ", "village": "ಕಬ್ಬಾರೆ", "crop": "ಭತ್ತ", "syno": "61/*/5", "date": "2027-01-11", "date_disp": "11/01/2027", "pw": "SINCHANA", "phone": "7892342624", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910822, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-1ನೇ ವಲಯ", "village": "ಕಬ್ಬಾರೆ", "crop": "ಭತ್ತ", "syno": "61/*/2", "date": "2027-01-11", "date_disp": "11/01/2027", "pw": "SINCHANA", "phone": "7892342624", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910833, "taluk": "ಮದ್ದೂರ", "hobli": "ಆತಗೂರು ಹೋಬಳಿ", "village": "ಚಿಕ್ಕಂಕನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "168/RS/1", "date": "2027-01-04", "date_disp": "04/01/2027", "pw": "MADHUSUDHAN", "phone": "8883808111", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910834, "taluk": "ಮದ್ದೂರ", "hobli": "ಆತಗೂರು ಹೋಬಳಿ", "village": "ಚಿಕ್ಕಂಕನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "93/RS/1", "date": "2027-01-04", "date_disp": "04/01/2027", "pw": "MADHUSUDHAN", "phone": "8883808111", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910835, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಕಾಡುಕೊತ್ತನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "195/*/1", "date": "2027-01-29", "date_disp": "29/01/2027", "pw": "ASHWINI", "phone": "7337760062", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910836, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಕಾಡುಕೊತ್ತನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "37/*/3", "date": "2027-02-05", "date_disp": "05/02/2027", "pw": "ASHWINI", "phone": "7337760062", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910837, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಭುಜವಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "54/*/4", "date": "2027-01-31", "date_disp": "31/01/2027", "pw": "ASHWINI", "phone": "7337760062", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910838, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಭುಜವಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "59/*/3", "date": "2027-01-31", "date_disp": "31/01/2027", "pw": "ASHWINI", "phone": "7337760062", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910853, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ - IIನೇ ವಲಯ", "village": "ಬೊಪ್ಪಸಮುದ್ರ", "crop": "ಭತ್ತ", "syno": "88/*/1", "date": "2027-01-10", "date_disp": "10/01/2027", "pw": "VENKATESH", "phone": "7019696232", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910854, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ - IIನೇ ವಲಯ", "village": "ಬೊಪ್ಪಸಮುದ್ರ", "crop": "ಭತ್ತ", "syno": "26/*/8", "date": "2027-01-09", "date_disp": "09/01/2027", "pw": "VENKATESH", "phone": "7019696232", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910857, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-II ನೇ ವಲಯ", "village": "ಚುಂಚಗಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "39/*/4", "date": "2027-01-06", "date_disp": "06/01/2027", "pw": "PRABHAKARA", "phone": "8970715252", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910858, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-II ನೇ ವಲಯ", "village": "ಚುಂಚಗಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "7/*/5", "date": "2027-01-06", "date_disp": "06/01/2027", "pw": "PRABHAKARA", "phone": "8970715252", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910870, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ - IIನೇ ವಲಯ", "village": "S.I.ಹೊನ್ನಲಗೆರೆ", "crop": "ಭತ್ತ", "syno": "203/*/3", "date": "2026-12-05", "date_disp": "05/12/2026", "pw": "MEENAKSHI", "phone": "8722593750", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910875, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-1ನೇ ವಲಯ", "village": "ಹುಳುಗನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "80/*/*", "date": "2026-11-27", "date_disp": "27/11/2026", "pw": "MEENAKSHI K", "phone": "8722593750", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910881, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ-Iನೇ ವಲಯ", "village": "ಹೊಸಗಾವಿ", "crop": "ಭತ್ತ", "syno": "229/*/29", "date": "2026-12-28", "date_disp": "28/12/2026", "pw": "ANANDAMURTHY", "phone": "9380374788", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910882, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ-Iನೇ ವಲಯ", "village": "ಹೊಸಗಾವಿ", "crop": "ಭತ್ತ", "syno": "225/*/9", "date": "2026-12-28", "date_disp": "28/12/2026", "pw": "ANANDAMURTHY", "phone": "9380374788", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910885, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ -IIIನೇ ವಲಯ", "village": "ಶಂಕರಪುರ", "crop": "ಭತ್ತ", "syno": "65/*/8", "date": "2026-12-17", "date_disp": "17/12/2026", "pw": "ANAND", "phone": "9380374788", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910886, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ -IIIನೇ ವಲಯ", "village": "ಶಂಕರಪುರ", "crop": "ಭತ್ತ", "syno": "64/*/8", "date": "2026-12-13", "date_disp": "13/12/2026", "pw": "ANAND", "phone": "9380374788", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910889, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ Iನೇ ವಲಯ", "village": "ಕೂಳಗೆರೆ", "crop": "ಭತ್ತ", "syno": "409/*/*", "date": "2026-12-11", "date_disp": "11/12/2026", "pw": "A M MANCHEGOWDA", "phone": "9611552038", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910899, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-II ನೇ ವಲಯ", "village": "ನಗರಕೆರೆ", "crop": "ಭತ್ತ", "syno": "189/*/5", "date": "2026-12-13", "date_disp": "13/12/2026", "pw": "RANJITHA", "phone": "7026768071", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910902, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-1ನೇ ವಲಯ", "village": "ವೈದ್ಯನಾಥಪುರ", "crop": "ಭತ್ತ", "syno": "43/*/1", "date": "2026-12-14", "date_disp": "14/12/2026", "pw": "RANJITHA", "phone": "7026768071", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910913, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಗೋಪ್ನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "81/*/9", "date": "2027-01-09", "date_disp": "09/01/2027", "pw": "CHETHAN", "phone": "8970571120", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910914, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಗೋಪ್ನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "66/*/*", "date": "2027-01-15", "date_disp": "15/01/2027", "pw": "CHETHAN", "phone": "8970571120", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910921, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ Iನೇ ವಲಯ", "village": "ಕಾರ್ಕಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "97/*/*", "date": "2026-12-27", "date_disp": "27/12/2026", "pw": "HARISH P R", "phone": "9480872236", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6910922, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ Iನೇ ವಲಯ", "village": "ಕಾರ್ಕಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "98/*/5", "date": "2026-12-22", "date_disp": "22/12/2026", "pw": "HARISH P R", "phone": "9480872236", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910931, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ - IIನೇ ವಲಯ", "village": "ಮಣಿಗೆರೆ", "crop": "ಭತ್ತ", "syno": "208/*/5", "date": "2027-01-05", "date_disp": "05/01/2027", "pw": "MARILINGAIAH S", "phone": "9741214835", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910933, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ - IIನೇ ವಲಯ", "village": "ಗುಡಿಗೆರೆ", "crop": "ಭತ್ತ", "syno": "31/*/4", "date": "2026-12-28", "date_disp": "28/12/2026", "pw": "MARILINGAIAH S", "phone": "9741214835", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910951, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಶಿಂಗಟಗೆರೆ", "crop": "ಭತ್ತ", "syno": "99/*/1", "date": "2027-01-12", "date_disp": "12/01/2027", "pw": "ODULINGA C K", "phone": "9900631355", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910952, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಶಿಂಗಟಗೆರೆ", "crop": "ಭತ್ತ", "syno": "53/*/8", "date": "2026-12-31", "date_disp": "31/12/2026", "pw": "ODULINGA C K", "phone": "9900631355", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Chaithra", "id": 6910963, "taluk": "ಮದ್ದೂರ", "hobli": "ಆತಗೂರು ಹೋಬಳಿ", "village": "ರುದ್ರಾಕ್ಷಿಪುರ", "crop": "ಭತ್ತ", "syno": "75/RS/1", "date": "2026-12-26", "date_disp": "26/12/2026", "pw": "PRABHU", "phone": "9108449252", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6910964, "taluk": "ಮದ್ದೂರ", "hobli": "ಆತಗೂರು ಹೋಬಳಿ", "village": "ರುದ್ರಾಕ್ಷಿಪುರ", "crop": "ಭತ್ತ", "syno": "75/RS/3", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "PRABHU", "phone": "9108449252", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910979, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-1ನೇ ವಲಯ", "village": "ಮದ್ದೂರು", "crop": "ಭತ್ತ", "syno": "94/*/2B", "date": "2027-01-10", "date_disp": "10/01/2027", "pw": "ಪುಟ್ಟನಜಂಯ್ಯ", "phone": "9916328316", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6910980, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-1ನೇ ವಲಯ", "village": "ಮದ್ದೂರು", "crop": "ಭತ್ತ", "syno": "94/*/3", "date": "2027-01-10", "date_disp": "10/01/2027", "pw": "ಪುಟ್ಟನಜಂಯ್ಯ", "phone": "9916328316", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911011, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-II ನೇ ವಲಯ", "village": "ಚಂದಹಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "4/*/5", "date": "2027-01-10", "date_disp": "10/01/2027", "pw": "Anjanappa Maddi", "phone": "8310114843", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911012, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-II ನೇ ವಲಯ", "village": "ಚಂದಹಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "6/*/9", "date": "2027-01-10", "date_disp": "10/01/2027", "pw": "Anjanappa Maddi", "phone": "8310114843", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "AD", "id": 6911023, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-1ನೇ ವಲಯ", "village": "ಆಲೂರು", "crop": "ಹುರುಳಿ", "syno": "92/*/1A1", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "MANJULA", "phone": "8971442944", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "AD", "id": 6911024, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-1ನೇ ವಲಯ", "village": "ಆಲೂರು", "crop": "ಹುರುಳಿ", "syno": "96/*/3", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "MANJULA", "phone": "8971442944", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911027, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-1ನೇ ವಲಯ", "village": "ಕಬ್ಬಾರೆ", "crop": "ಹುರುಳಿ", "syno": "115/*/2", "date": "2026-12-24", "date_disp": "24/12/2026", "pw": "KARUNA", "phone": "8073869553", "dept": "Agriculture Department", "desig": "AO"}, {"sup": "ASO_Chaithra", "id": 6911028, "taluk": "ಮದ್ದೂರ", "hobli": "ಕಸಬ-1ನೇ ವಲಯ", "village": "ಕಬ್ಬಾರೆ", "crop": "ಹುರುಳಿ", "syno": "115/*/4", "date": "2026-12-21", "date_disp": "21/12/2026", "pw": "KARUNA", "phone": "8073869553", "dept": "Agriculture Department", "desig": "AO"}, {"sup": "AD", "id": 6911063, "taluk": "ಮದ್ದೂರ", "hobli": "ಆತಗೂರು ಹೋಬಳಿ", "village": "ಕದಲೂರು", "crop": "ರಾಗಿ", "syno": "277/RS/1", "date": "2027-01-09", "date_disp": "09/01/2027", "pw": "Lakshmi", "phone": "7259778410", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "AD", "id": 6911064, "taluk": "ಮದ್ದೂರ", "hobli": "ಆತಗೂರು ಹೋಬಳಿ", "village": "ಕದಲೂರು", "crop": "ರಾಗಿ", "syno": "32/RS/2", "date": "2027-01-09", "date_disp": "09/01/2027", "pw": "Lakshmi", "phone": "7259778410", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911075, "taluk": "ಮದ್ದೂರ", "hobli": "ಆತಗೂರು ಹೋಬಳಿ", "village": "ಕೆಸ್ತೂರು", "crop": "ಹುರುಳಿ", "syno": "770/RS/7", "date": "2026-12-24", "date_disp": "24/12/2026", "pw": "NAVEEN", "phone": "9591629981", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911076, "taluk": "ಮದ್ದೂರ", "hobli": "ಆತಗೂರು ಹೋಬಳಿ", "village": "ಕೆಸ್ತೂರು", "crop": "ಹುರುಳಿ", "syno": "769/RS/3", "date": "2026-12-11", "date_disp": "11/12/2026", "pw": "NAVEEN", "phone": "9591629981", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911085, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ-IIನೇ ವಲಯ", "village": "ತಗ್ಗಹಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "117/*/*", "date": "2027-01-30", "date_disp": "30/01/2027", "pw": "NINGEGOWDA", "phone": "8970741781", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911086, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ-IIನೇ ವಲಯ", "village": "ತಗ್ಗಹಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "243/*/*", "date": "2027-01-28", "date_disp": "28/01/2027", "pw": "NINGEGOWDA", "phone": "8970741781", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911091, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ-Iನೇ ವಲಯ", "village": "ಹರಳಕೆರೆ", "crop": "ರಾಗಿ", "syno": "38/*/2", "date": "2026-12-29", "date_disp": "29/12/2026", "pw": "Somesha", "phone": "7022334020", "dept": "Department of Horticulture", "desig": "AHO"}, {"sup": "SI", "id": 6911092, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ-Iನೇ ವಲಯ", "village": "ಹರಳಕೆರೆ", "crop": "ರಾಗಿ", "syno": "38/*/4", "date": "2026-12-29", "date_disp": "29/12/2026", "pw": "Somesha", "phone": "7022334020", "dept": "Department of Horticulture", "desig": "AHO"}, {"sup": "SI", "id": 6911123, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ ಹೋಬಳಿ", "village": "ಬೆಕ್ಕಳಲೆ", "crop": "ಹುರುಳಿ", "syno": "186/*/27", "date": "2027-01-23", "date_disp": "23/01/2027", "pw": "Beeresh", "phone": "9663042377", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911124, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ ಹೋಬಳಿ", "village": "ಬೆಕ್ಕಳಲೆ", "crop": "ಹುರುಳಿ", "syno": "186/*/3", "date": "2027-01-22", "date_disp": "22/01/2027", "pw": "Beeresh", "phone": "9663042377", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911125, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ-IIನೇ ವಲಯ", "village": "ಮರಳಿಗ", "crop": "ಹುರುಳಿ", "syno": "299/*/5", "date": "2026-12-25", "date_disp": "25/12/2026", "pw": "PRAMOD KUMAR", "phone": "9686657887", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911126, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ-IIನೇ ವಲಯ", "village": "ಮರಳಿಗ", "crop": "ಹುರುಳಿ", "syno": "298/*/3", "date": "2026-12-25", "date_disp": "25/12/2026", "pw": "PRAMOD KUMAR", "phone": "9686657887", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911131, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ -IIIನೇ ವಲಯ", "village": "ಎನ್.ಕೋಡಿಹಳ್ಳಿ", "crop": "ಹುರುಳಿ", "syno": "39/*/5", "date": "2026-12-28", "date_disp": "28/12/2026", "pw": "NINGAPAJJI", "phone": "9380843746", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911132, "taluk": "ಮದ್ದೂರ", "hobli": "ಕೊಪ್ಪ -IIIನೇ ವಲಯ", "village": "ಎನ್.ಕೋಡಿಹಳ್ಳಿ", "crop": "ಹುರುಳಿ", "syno": "49/*/2-p1", "date": "2026-12-23", "date_disp": "23/12/2026", "pw": "NINGAPAJJI", "phone": "9380843746", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911151, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಸಬ್ಬನಹಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "23/*/4", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "AKSHAY KEERTHI", "phone": "8660817961", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911152, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಸಬ್ಬನಹಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "25/*/4", "date": "2026-12-08", "date_disp": "08/12/2026", "pw": "AKSHAY KEERTHI", "phone": "8660817961", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911153, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ Iನೇ ವಲಯ", "village": "ಅಣ್ಣೂರು", "crop": "ರಾಗಿ", "syno": "150/*/*", "date": "2026-12-21", "date_disp": "21/12/2026", "pw": "MANOHAR HOONAPPA", "phone": "7348835965", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911154, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ Iನೇ ವಲಯ", "village": "ಅಣ್ಣೂರು", "crop": "ರಾಗಿ", "syno": "151/*/3", "date": "2026-12-22", "date_disp": "22/12/2026", "pw": "MANOHAR HOONAPPA", "phone": "7348835965", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Chaithra", "id": 6911164, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ - IIನೇ ವಲಯ", "village": "ಆರುವನಹಳ್ಳಿ", "crop": "ನೆಲಗಡಲೆ (ಶೇಂಗಾ)", "syno": "15/*/10", "date": "2026-11-24", "date_disp": "24/11/2026", "pw": "SHARADHA", "phone": "7975054100", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911185, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ Iನೇ ವಲಯ", "village": "ಕೂಳಗೆರೆ", "crop": "ಹುರುಳಿ", "syno": "73/*/2", "date": "2026-12-28", "date_disp": "28/12/2026", "pw": "MANJUNATH S R", "phone": "8105812359", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911186, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ Iನೇ ವಲಯ", "village": "ಕೂಳಗೆರೆ", "crop": "ಹುರುಳಿ", "syno": "72/*/1", "date": "2026-12-28", "date_disp": "28/12/2026", "pw": "MANJUNATH S R", "phone": "8105812359", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911193, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ Iನೇ ವಲಯ", "village": "ಆಲಭೂಜನಹಳ್ಳಿ", "crop": "ಕಬ್ಬು", "syno": "28/*/3", "date": "2027-07-10", "date_disp": "10/07/2027", "pw": "MANOHAR HOONAPPA", "phone": "7348835965", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911194, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ Iನೇ ವಲಯ", "village": "ಆಲಭೂಜನಹಳ್ಳಿ", "crop": "ಕಬ್ಬು", "syno": "28/*/4B", "date": "2027-07-06", "date_disp": "06/07/2027", "pw": "MANOHAR HOONAPPA", "phone": "7348835965", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911201, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಸಬ್ಬನಹಳ್ಳಿ", "crop": "ಕಬ್ಬು", "syno": "66/*/6", "date": "2027-02-09", "date_disp": "09/02/2027", "pw": "AKSHAY KEERTHI", "phone": "8660817961", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911202, "taluk": "ಮದ್ದೂರ", "hobli": "C.A.ಕೆರೆ- IIIನೇ ವಲಯ", "village": "ಸಬ್ಬನಹಳ್ಳಿ", "crop": "ಕಬ್ಬು", "syno": "66/*/9", "date": "2027-01-19", "date_disp": "19/01/2027", "pw": "AKSHAY KEERTHI", "phone": "8660817961", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911203, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ II", "village": "ಮಾಗನೂರು", "crop": "ಭತ್ತ", "syno": "72/*/73ರಬಾಜು5-p2", "date": "2026-12-20", "date_disp": "20/12/2026", "pw": "Ramakrishna", "phone": "9916236833", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911204, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ II", "village": "ಮಾಗನೂರು", "crop": "ಭತ್ತ", "syno": "56/*/1", "date": "2027-01-22", "date_disp": "22/01/2027", "pw": "Ramakrishna", "phone": "9916236833", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "DSO", "id": 6911205, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ II", "village": "ಮಾಗನೂರು", "crop": "ಭತ್ತ", "syno": "234/*/5", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "Ramakrishna", "phone": "9916236833", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "DSO", "id": 6911206, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ II", "village": "ಮಾಗನೂರು", "crop": "ಭತ್ತ", "syno": "63/*/3B", "date": "2026-12-22", "date_disp": "22/12/2026", "pw": "Ramakrishna", "phone": "9916236833", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Shobha", "id": 6911211, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ರಾವಣಿ", "crop": "ಭತ್ತ", "syno": "7/*/2", "date": "2026-12-19", "date_disp": "19/12/2026", "pw": "KRISHNA", "phone": "7760545905", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Shobha", "id": 6911212, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ರಾವಣಿ", "crop": "ಭತ್ತ", "syno": "7/*/8", "date": "2026-12-10", "date_disp": "10/12/2026", "pw": "KRISHNA", "phone": "7760545905", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Shobha", "id": 6911223, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಆಪ್ಪುಗೌಡನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "245/*/*", "date": "2026-12-31", "date_disp": "31/12/2026", "pw": "KHAN MAHAMAD", "phone": "8197477190", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Shobha", "id": 6911224, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಆಪ್ಪುಗೌಡನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "244/*/2", "date": "2026-12-31", "date_disp": "31/12/2026", "pw": "KHAN MAHAMAD", "phone": "8197477190", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911231, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ I", "village": "ಕಿರುಗಾವಲು", "crop": "ಭತ್ತ", "syno": "6/*/1", "date": "2026-12-17", "date_disp": "17/12/2026", "pw": "HARISHANKAR", "phone": "9480872297", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911232, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ I", "village": "ಕಿರುಗಾವಲು", "crop": "ಭತ್ತ", "syno": "6/*/3", "date": "2026-12-16", "date_disp": "16/12/2026", "pw": "HARISHANKAR", "phone": "9480872297", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911233, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ I", "village": "ಕಿರುಗಾವಲು", "crop": "ಭತ್ತ", "syno": "23/*/3", "date": "2026-12-15", "date_disp": "15/12/2026", "pw": "HARISHANKAR", "phone": "9480872297", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911234, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ I", "village": "ಕಿರುಗಾವಲು", "crop": "ಭತ್ತ", "syno": "23/*/6", "date": "2026-12-16", "date_disp": "16/12/2026", "pw": "HARISHANKAR", "phone": "9480872297", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "AD", "id": 6911255, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ನಿಡಘಟ್ಟ", "crop": "ಭತ್ತ", "syno": "172/*/1", "date": "2026-12-31", "date_disp": "31/12/2026", "pw": "PRASANTHBABU", "phone": "9449284499", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "AD", "id": 6911256, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ನಿಡಘಟ್ಟ", "crop": "ಭತ್ತ", "syno": "128/*/10", "date": "2026-12-31", "date_disp": "31/12/2026", "pw": "PRASANTHBABU", "phone": "9449284499", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911257, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಗಾಜನೂರು", "crop": "ಭತ್ತ", "syno": "7/*/*", "date": "2026-12-31", "date_disp": "31/12/2026", "pw": "PRASANTHBABU", "phone": "9449284499", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911258, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಗಾಜನೂರು", "crop": "ಭತ್ತ", "syno": "172/*/1", "date": "2026-12-31", "date_disp": "31/12/2026", "pw": "PRASANTHBABU", "phone": "9449284499", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Shobha", "id": 6911267, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ III", "village": "ರಾಗಿಬೊಮ್ಮನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "266/*/1", "date": "2026-12-16", "date_disp": "16/12/2026", "pw": "ERANAAIAH", "phone": "9972016450", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Shobha", "id": 6911268, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ III", "village": "ರಾಗಿಬೊಮ್ಮನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "267/*/*", "date": "2026-12-27", "date_disp": "27/12/2026", "pw": "ERANAAIAH", "phone": "9972016450", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911269, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ III", "village": "ರಾಗಿಬೊಮ್ಮನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "278/*/4", "date": "2026-12-20", "date_disp": "20/12/2026", "pw": "ERANAAIAH", "phone": "9972016450", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911270, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ III", "village": "ರಾಗಿಬೊಮ್ಮನಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "280/*/2", "date": "2026-12-05", "date_disp": "05/12/2026", "pw": "ERANAAIAH", "phone": "9972016450", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911361, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಆಮೃತೇಶ್ವರನಹಳ್ಳಿ", "crop": "ಮುಸುಕಿನ ಜೋಳ", "syno": "63/*/3", "date": "2026-10-30", "date_disp": "30/10/2026", "pw": "TEJA", "phone": "8861429431", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911362, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಆಮೃತೇಶ್ವರನಹಳ್ಳಿ", "crop": "ಮುಸುಕಿನ ಜೋಳ", "syno": "63/*/4", "date": "2026-10-30", "date_disp": "30/10/2026", "pw": "TEJA", "phone": "8861429431", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "AD", "id": 6911371, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಗುಳಘಟ್ಟ", "crop": "ರಾಗಿ", "syno": "20/*/2", "date": "2026-12-10", "date_disp": "10/12/2026", "pw": "Mallesh kp", "phone": "8880112669", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "AD", "id": 6911372, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಗುಳಘಟ್ಟ", "crop": "ರಾಗಿ", "syno": "62/*/6", "date": "2026-12-10", "date_disp": "10/12/2026", "pw": "Mallesh kp", "phone": "8880112669", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Shobha", "id": 6911377, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ- III", "village": "ಅಂತರವಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "225/*/4", "date": "2026-11-20", "date_disp": "20/11/2026", "pw": "SHIVAPPA DAMANAL", "phone": "9964515364", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Shobha", "id": 6911378, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ- III", "village": "ಅಂತರವಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "225/*/2", "date": "2026-11-20", "date_disp": "20/11/2026", "pw": "SHIVAPPA DAMANAL", "phone": "9964515364", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Shobha", "id": 6911379, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಗಾಜನೂರು", "crop": "ರಾಗಿ", "syno": "193/*/5", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "mahadevi j", "phone": "9538908797", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Shobha", "id": 6911380, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಗಾಜನೂರು", "crop": "ರಾಗಿ", "syno": "193/*/4", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "mahadevi j", "phone": "9538908797", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "DSO", "id": 6911381, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಗಾಜನೂರು", "crop": "ರಾಗಿ", "syno": "213/*/5", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "mahadevi j", "phone": "9538908797", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "DSO", "id": 6911382, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಗಾಜನೂರು", "crop": "ರಾಗಿ", "syno": "213/*/3", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "mahadevi j", "phone": "9538908797", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911399, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ- III", "village": "ಬೆಳತ್ತೂರು", "crop": "ಹುರುಳಿ", "syno": "40/*/1A", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "ABHIJITH", "phone": "9743444921", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911400, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ- III", "village": "ಬೆಳತ್ತೂರು", "crop": "ಹುರುಳಿ", "syno": "40/*/1B", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "ABHIJITH", "phone": "9743444921", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Shobha", "id": 6911401, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಗಾಜನೂರು", "crop": "ಹುರುಳಿ", "syno": "220/*/6", "date": "2026-12-10", "date_disp": "10/12/2026", "pw": "mahadevi j", "phone": "9538908797", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Shobha", "id": 6911402, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಸಬಾ - I", "village": "ಗಾಜನೂರು", "crop": "ಹುರುಳಿ", "syno": "220/*/7", "date": "2026-12-05", "date_disp": "05/12/2026", "pw": "mahadevi j", "phone": "9538908797", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Shobha", "id": 6911429, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ I", "village": "ಕಿರುಗಾವಲು", "crop": "ರಾಗಿ", "syno": "330/*/4", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "SIRAMPPA", "phone": "8431474707", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Shobha", "id": 6911430, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ I", "village": "ಕಿರುಗಾವಲು", "crop": "ರಾಗಿ", "syno": "332/*/4", "date": "2026-12-31", "date_disp": "31/12/2026", "pw": "SIRAMPPA", "phone": "8431474707", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911441, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ I", "village": "ನೇಣನೂರು", "crop": "ರಾಗಿ", "syno": "162/*/5", "date": "2026-12-15", "date_disp": "15/12/2026", "pw": "Prathimma S M", "phone": "7022676381", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911442, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ I", "village": "ನೇಣನೂರು", "crop": "ರಾಗಿ", "syno": "167/*/2", "date": "2026-12-15", "date_disp": "15/12/2026", "pw": "Prathimma S M", "phone": "7022676381", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Shobha", "id": 6911491, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ II", "village": "ದುಗ್ಗನಹಳ್ಳಿ", "crop": "ಕಬ್ಬು", "syno": "25/*/2ಪೈ-p2", "date": "2026-12-25", "date_disp": "25/12/2026", "pw": "DHANJAY", "phone": "8971106517", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Shobha", "id": 6911492, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಕಿರುಗಾವಲು ಹೋಬಳಿ II", "village": "ದುಗ್ಗನಹಳ್ಳಿ", "crop": "ಕಬ್ಬು", "syno": "25/*/2ಪೈ-p1", "date": "2026-12-23", "date_disp": "23/12/2026", "pw": "DHANJAY", "phone": "8971106517", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911593, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಹಲಗೂರು ಹೋಬಳಿ", "village": "ದೊಡ್ಡಎಲಚಿಗೆರೆ", "crop": "ರಾಗಿ", "syno": "16/*/2", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "G LATHA", "phone": "7337744405", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911594, "taluk": "ಮಳವಳ್ಳಿ", "hobli": "ಹಲಗೂರು ಹೋಬಳಿ", "village": "ದೊಡ್ಡಎಲಚಿಗೆರೆ", "crop": "ರಾಗಿ", "syno": "16/*/4", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "G LATHA", "phone": "7337744405", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911893, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಪುರ", "crop": "ಭತ್ತ", "syno": "36/*/3", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "K.S.KUMAR", "phone": "9242441407", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911894, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಪುರ", "crop": "ಭತ್ತ", "syno": "35/*/3", "date": "2027-01-04", "date_disp": "04/01/2027", "pw": "K.S.KUMAR", "phone": "9242441407", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "DSO", "id": 6911913, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಶೀಳನೆರೆ", "village": "ತೆಂಡೆಕೆರೆ", "crop": "ಭತ್ತ", "syno": "76/*/3", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "K.S.KUMAR", "phone": "9242441407", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "DSO", "id": 6911914, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಶೀಳನೆರೆ", "village": "ತೆಂಡೆಕೆರೆ", "crop": "ಭತ್ತ", "syno": "77/*/5", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "K.S.KUMAR", "phone": "9242441407", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Mahadevamma", "id": 6911915, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಶೀಳನೆರೆ", "village": "ಕೆ.ಜಿ.ಕೋಡಿಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "40/*/3", "date": "2026-12-31", "date_disp": "31/12/2026", "pw": "K.S.KUMAR", "phone": "9242441407", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Mahadevamma", "id": 6911916, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಶೀಳನೆರೆ", "village": "ಕೆ.ಜಿ.ಕೋಡಿಹಳ್ಳಿ", "crop": "ಭತ್ತ", "syno": "29/*/3", "date": "2026-12-30", "date_disp": "30/12/2026", "pw": "K.S.KUMAR", "phone": "9242441407", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Mahadevamma", "id": 6911943, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಿಕ್ಕೇರಿ", "village": "ತೆಂಗಿನಘಟ್ಟ", "crop": "ಭತ್ತ", "syno": "54/*/1", "date": "2026-12-19", "date_disp": "19/12/2026", "pw": "Madhukara k p", "phone": "9845394546", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Mahadevamma", "id": 6911944, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಿಕ್ಕೇರಿ", "village": "ತೆಂಗಿನಘಟ್ಟ", "crop": "ಭತ್ತ", "syno": "53/*/1", "date": "2026-12-27", "date_disp": "27/12/2026", "pw": "Madhukara k p", "phone": "9845394546", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "AD", "id": 6911947, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಬೂಕಿನಕೆರೆ", "village": "ಬಿ.ಹೊಸೂರು", "crop": "ಭತ್ತ", "syno": "9/*/2", "date": "2027-01-04", "date_disp": "04/01/2027", "pw": "MADHUKARA K P", "phone": "9845394546", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "AD", "id": 6911948, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಬೂಕಿನಕೆರೆ", "village": "ಬಿ.ಹೊಸೂರು", "crop": "ಭತ್ತ", "syno": "10/*/1", "date": "2027-01-04", "date_disp": "04/01/2027", "pw": "MADHUKARA K P", "phone": "9845394546", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Mahadevamma", "id": 6911957, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಬೂಕಿನಕೆರೆ", "village": "ಮಡುವಿನಕೋಡಿ", "crop": "ಭತ್ತ", "syno": "26/*/*", "date": "2026-12-28", "date_disp": "28/12/2026", "pw": "MAHESH", "phone": "9980101665", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "ASO_Mahadevamma", "id": 6911958, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಬೂಕಿನಕೆರೆ", "village": "ಮಡುವಿನಕೋಡಿ", "crop": "ಭತ್ತ", "syno": "25/*/8", "date": "2026-12-28", "date_disp": "28/12/2026", "pw": "MAHESH", "phone": "9980101665", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911981, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಶೀಳನೆರೆ", "village": "ಸಿಂಧಘಟ್ಟ", "crop": "ಭತ್ತ", "syno": "258/*/3", "date": "2027-01-21", "date_disp": "21/01/2027", "pw": "Vani", "phone": "9482000763", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911982, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಶೀಳನೆರೆ", "village": "ಸಿಂಧಘಟ್ಟ", "crop": "ಭತ್ತ", "syno": "245/*/3", "date": "2026-12-29", "date_disp": "29/12/2026", "pw": "Vani", "phone": "9482000763", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911983, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಶೀಳನೆರೆ", "village": "ಸಿಂಧಘಟ್ಟ", "crop": "ಭತ್ತ", "syno": "357/*/1", "date": "2026-12-21", "date_disp": "21/12/2026", "pw": "Vani", "phone": "9482000763", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911984, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಶೀಳನೆರೆ", "village": "ಸಿಂಧಘಟ್ಟ", "crop": "ಭತ್ತ", "syno": "356/*/4", "date": "2026-12-21", "date_disp": "21/12/2026", "pw": "Vani", "phone": "9482000763", "dept": "RDPR", "desig": "Secretory/PDO"}, {"sup": "SI", "id": 6911985, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "crop": "ಭತ್ತ", "syno": "116/*/1", "date": "2026-11-15", "date_disp": "15/11/2026", "pw": "JAGADEESH S S", "phone": "9880476929", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911986, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "crop": "ಭತ್ತ", "syno": "117/*/1", "date": "2026-11-15", "date_disp": "15/11/2026", "pw": "JAGADEESH S S", "phone": "9880476929", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911987, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಹೊಸಹೊಳಲು", "crop": "ಭತ್ತ", "syno": "311/*/2", "date": "2026-11-15", "date_disp": "15/11/2026", "pw": "JAGADEESH S S", "phone": "9880476929", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6911988, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಹೊಸಹೊಳಲು", "crop": "ಭತ್ತ", "syno": "313/*/3", "date": "2026-11-15", "date_disp": "15/11/2026", "pw": "JAGADEESH S S", "phone": "9880476929", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Mahadevamma", "id": 6911995, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಪುರ", "crop": "ರಾಗಿ", "syno": "86/*/*", "date": "2027-01-30", "date_disp": "30/01/2027", "pw": "SPOORTHI B", "phone": "9380176422", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Mahadevamma", "id": 6911996, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಪುರ", "crop": "ರಾಗಿ", "syno": "79/*/2", "date": "2027-01-31", "date_disp": "31/01/2027", "pw": "SPOORTHI B", "phone": "9380176422", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Mahadevamma", "id": 6912007, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಬಿಳಿಗನಹಳ್ಳಿ(ಬೇ)", "crop": "ರಾಗಿ", "syno": "9/*/1", "date": "2026-12-22", "date_disp": "22/12/2026", "pw": "DINESH B V", "phone": "9844214122", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Mahadevamma", "id": 6912008, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಬಿಳಿಗನಹಳ್ಳಿ(ಬೇ)", "crop": "ರಾಗಿ", "syno": "9/*/1b", "date": "2026-12-29", "date_disp": "29/12/2026", "pw": "DINESH B V", "phone": "9844214122", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6912027, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಹೊಸಹೊಳಲು", "crop": "ಹುರುಳಿ", "syno": "108/*/1", "date": "2026-12-04", "date_disp": "04/12/2026", "pw": "JAGADEESH S S", "phone": "9880476929", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6912028, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಸಬಾ", "village": "ಹೊಸಹೊಳಲು", "crop": "ಹುರುಳಿ", "syno": "108/*/6", "date": "2026-12-04", "date_disp": "04/12/2026", "pw": "JAGADEESH S S", "phone": "9880476929", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6912077, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಿಕ್ಕೇರಿ", "village": "ತೊಳಸಿ", "crop": "ರಾಗಿ", "syno": "45/*/1", "date": "2026-12-23", "date_disp": "23/12/2026", "pw": "PRASANNA B M", "phone": "8123862488", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "SI", "id": 6912078, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಿಕ್ಕೇರಿ", "village": "ತೊಳಸಿ", "crop": "ರಾಗಿ", "syno": "45/*/2", "date": "2026-12-23", "date_disp": "23/12/2026", "pw": "PRASANNA B M", "phone": "8123862488", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Mahadevamma", "id": 6912087, "taluk": "ಕೃಷ್ಣರಾಜಪೇಟೆ", "hobli": "ಕಿಕ್ಕೇರಿ", "village": "ಐಕನಹಳ್ಳಿ / ಚೌಡೇನಹಳ್ಳಿ", "crop": "ರಾಗಿ", "syno": "52/*/1", "date": "2026-12-23", "date_disp": "23/12/2026", "pw": "PRASANNA B M", "phone": "8123862488", "dept": "Revenue Department", "desig": "VAO"}, {"sup": "ASO_Mahadevamm
